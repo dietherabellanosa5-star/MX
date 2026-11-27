@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111820">
+<title>MX Bikes Mobile</title>
+<style>
+:root{--bg:#10161d;--panel:#1b252f;--line:#344453;--accent:#d9ff35;--muted:#9aabb9;--red:#ff654f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f4f7fa;font-family:system-ui,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:absolute;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:5}
+.brand{font-weight:1000;letter-spacing:1.5px;font-style:italic;text-shadow:0 2px 8px #000}.brand b{color:var(--accent)}
+.pill{background:#101820d9;border:1px solid #526171;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:800;pointer-events:auto}
+#menu{position:absolute;inset:0;z-index:4;background:linear-gradient(110deg,#0b1119ed,#111923d9 60%,#0b1119aa);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.panel{width:min(900px,100%);max-height:94%;overflow:auto;background:#121b24ed;border:1px solid #435361;border-radius:18px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 70px #0009}
+h1{margin:0;font-size:clamp(26px,5vw,48px);font-style:italic;letter-spacing:1px}h1 span{color:var(--accent)}h2{margin:4px 0 14px;font-size:20px}p{color:var(--muted);line-height:1.45}
+.tabs,.actions,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin:18px 0 12px}
+button,input,select{font:inherit}button{border:1px solid #526171;background:#263440;color:#fff;border-radius:10px;padding:10px 14px;font-weight:850;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#111820}button.active{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.45}
+input{width:100%;padding:12px;border-radius:9px;border:1px solid #435361;background:#0c131a;color:white;margin:5px 0 10px}
+label{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.item{border:1px solid var(--line);background:#1a2631;border-radius:12px;padding:12px}.item strong{display:block;margin-bottom:5px}.price{color:var(--accent);font-weight:900}.muted{color:var(--muted);font-size:12px}
+#hud{position:absolute;inset:0;z-index:3;pointer-events:none;display:none}
+#raceInfo{position:absolute;top:55px;left:12px;background:#101820c9;border:1px solid #526171;border-radius:10px;padding:8px 12px;font-weight:900}
+#raceButtons{position:absolute;top:54px;right:10px;display:flex;gap:6px;pointer-events:auto}
+#raceButtons button{padding:8px 10px;font-size:11px}
+#controls{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;height:38%;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:8px;width:clamp(112px,22vw,160px);height:clamp(112px,22vw,160px);border-radius:50%;background:#dce8f022;border:2px solid #e7f1fa66;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:42%;height:42%;left:29%;top:29%;border-radius:50%;background:#d9ff35bb;border:2px solid #fff}
+.pedals{position:absolute;right:12px;bottom:5px;display:grid;grid-template-columns:repeat(2,clamp(66px,12vw,95px));gap:8px;pointer-events:auto}
+.pedals button{height:clamp(54px,10vw,75px);padding:4px;background:#17232dcc;border:1px solid #dce8f088;touch-action:none}
+.pedals .gas{background:#b6e51d;color:#111}.pedals .brake{background:#a83d35}.pedals .wide{grid-column:span 2;height:38px}
+#login{max-width:430px;margin:auto}.hidden{display:none!important}
+@media(orientation:portrait){#menu:after{content:"Rotate your phone to landscape for the best ride.";position:fixed;bottom:10px;left:10px;right:10px;text-align:center;color:var(--accent);font-size:12px;pointer-events:none}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top"><div class="brand">MX <b>BIKES</b> MOBILE</div><div class="row"><div class="pill" id="cash">$1,500</div><div class="pill" id="accountBadge">OFFLINE GUEST</div></div></div>
+<div id="menu"><div class="panel">
+  <section id="login">
+    <h1>MX <span>BIKES</span> MOBILE</h1><p>Ride. Tune. Race. Repeat.</p>
+    <div id="authStatus" class="muted">Offline mode is ready. Add Firebase config to enable cloud accounts.</div>
+    <label>Email</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+    <label>Password</label><input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="actions"><button class="primary" id="signup">SIGN UP</button><button id="loginBtn">LOG IN</button></div>
+    <div class="actions" style="margin-top:8px"><button id="google">CONTINUE WITH GOOGLE</button><button id="resetPass">FORGOT PASSWORD</button></div>
+    <button id="guest" style="width:100%;margin-top:10px">CONTINUE AS GUEST</button>
+    <p class="muted">Cloud sync requires your own Firebase project configuration. Guest progress is saved on this device only until linked.</p>
+  </section>
+  <section id="mainMenu" class="hidden">
+    <h1>MX <span>BIKES</span> MOBILE</h1><p id="welcome">Welcome, rider.</p>
+    <div class="tabs">
+      <button class="active" data-tab="ride">TO TRACK</button><button data-tab="garage">GARAGE</button><button data-tab="shop">PRO SHOP</button><button data-tab="rider">RIDER</button><button data-tab="settings">SETTINGS</button>
+    </div>
+    <div id="tabContent"></div>
+    <div class="actions" style="margin-top:16px"><button class="primary" id="startRide">RIDE NOW</button><button id="logout">LOG OUT</button></div>
+  </section>
+</div></div>
+<div id="hud">
+  <div id="raceInfo">LAP 1 · 00:00.0 · GEAR N</div>
+  <div id="raceButtons"><button id="camera">CHASE CAM</button><button id="reset">RESET BIKE</button><button id="pause">MENU</button></div>
+  <div id="controls">
+    <div id="stick"><div id="knob"></div></div>
+    <div class="pedals"><button class="gas" data-control="gas">GAS ▲</button><button class="brake" data-control="brake">BRAKE</button><button data-control="clutch">CLUTCH</button><button data-control="gearUp">GEAR +</button><button class="wide" data-control="gearDown">GEAR −</button></div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, signOut, linkWithCredential, EmailAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* FIREBASE SETUP:
+   1) Create a project at https://console.firebase.google.com/
+   2) Add a Web App and paste its config values below.
+   3) Enable Authentication: Email/Password and Google.
+   4) Create Firestore Database. Add your deployed domain to Authentication > Settings > Authorized domains.
+   5) Replace every placeholder string. Until then, local guest mode works automatically.
+*/
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_YOUR_SENDER_ID",
+  appId: "PASTE_YOUR_APP_ID"
+};
+const firebaseReady = Object.values(firebaseConfig).every(v=>v && !v.startsWith("PASTE_"));
+let auth=null, db=null, cloudUser=null;
+if(firebaseReady){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}catch(e){console.warn('Firebase unavailable; using local mode',e)}}
+
+const $=id=>document.getElementById(id);
+const defaults=()=>({cash:1500,bikes:['125cc 2-Stroke'],owned:['Stock Plastics','Stock Suspension'],equippedBike:'125cc 2-Stroke',equippedGear:'Amateur Kit',parts:[],riderName:'Amateur Rider',number:99,bestLaps:{},track:'Outdoor National MX',settings:{autoShift:true,firstPerson:false}});
+let save=JSON.parse(localStorage.getItem('mxbikes_save')||'null')||defaults();
+let currentUser=null, dirty=false;
+function renderCash(){$('cash').textContent='$'+Math.floor(save.cash).toLocaleString()}
+function localSave(){localStorage.setItem('mxbikes_save',JSON.stringify(save));renderCash()}
+async function cloudSave(){localSave();if(db&&currentUser&&!currentUser.isAnonymous){try{await setDoc(doc(db,'users',currentUser.uid),{...save,uid:currentUser.uid,email:currentUser.email||'',displayName:currentUser.displayName||'',updatedAt:serverTimestamp()},{merge:true});$('accountBadge').textContent='CLOUD SAVED ✓'}catch(e){$('accountBadge').textContent='SYNC ERROR';console.error(e)}}else $('accountBadge').textContent='LOCAL SAVE'}
+async function loadProfile(user){currentUser=user;if(db&&user&&!user.isAnonymous){try{const snap=await getDoc(doc(db,'users',user.uid));if(snap.exists())save={...defaults(),...snap.data()};else await setDoc(doc(db,'users',user.uid),{...save,uid:user.uid,createdAt:serverTimestamp()});}catch(e){console.warn(e)}}localSave();$('accountBadge').textContent=user?.isAnonymous?'GUEST · LOCAL':(user?.email||'LOCAL MODE');$('welcome').textContent='Welcome, '+(user?.displayName||user?.email||'Rider')+'.';showMain()}
+function showMain(){$('login').classList.add('hidden');$('mainMenu').classList.remove('hidden');renderTab('ride')}
+function showLogin(){$('mainMenu').classList.add('hidden');$('login').classList.remove('hidden')}
+async function authAction(fn){try{await fn()}catch(e){$('authStatus').textContent=e.message}}
+$('guest').onclick=()=>{currentUser=null;save=JSON.parse(localStorage.getItem('mxbikes_save')||'null')||defaults();loadProfile(null)};
+$('signup').onclick=()=>authAction(async()=>{if(!auth)throw Error('Firebase config not added. Use Guest mode.');await createUserWithEmailAndPassword(auth,$('email').value,$('password').value)});
+$('loginBtn').onclick=()=>authAction(async()=>{if(!auth)throw Error('Firebase config not added. Use Guest mode.');await signInWithEmailAndPassword(auth,$('email').value,$('password').value)});
+$('google').onclick=()=>authAction(async()=>{if(!auth)throw Error('Firebase config not added. Use Guest mode.');const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else throw e}});
+$('resetPass').onclick=()=>authAction(async()=>{if(!auth)throw Error('Firebase config not added.');if(!$('email').value)throw Error('Enter your email first.');await sendPasswordResetEmail(auth,$('email').value);$('authStatus').textContent='Password reset email sent.'});
+$('logout').onclick=async()=>{if(auth&&currentUser)await signOut(auth);currentUser=null;showLogin()};
+if(auth){getRedirectResult(auth).catch(console.warn);onAuthStateChanged(auth,u=>{if(u)loadProfile(u)})}
+else $('authStatus').textContent='Offline guest mode active. Firebase keys not configured.';
+if(!auth)showLogin();
+
+const catalog=[
+ {name:'125cc 2-Stroke',type:'bike',price:0,desc:'Light, lively starter machine'},
+ {name:'250cc 2-Stroke Factory',type:'bike',price:4200,desc:'Strong midrange and quick response'},
+ {name:'250cc 4-Stroke Race Edition',type:'bike',price:6200,desc:'Smooth four-stroke power'},
+ {name:'450cc 4-Stroke Pro Factory',type:'bike',price:9800,desc:'Big torque, expert-level machine'},
+ {name:'Titanium Exhaust',type:'part',price:1800,desc:'More power and a sharper exhaust note'},
+ {name:'Pro Suspension',type:'part',price:2400,desc:'Improved landing stability'},
+ {name:'Factory Graphics',type:'part',price:900,desc:'Fresh race-team livery'},
+ {name:'Anodized Rims',type:'part',price:1200,desc:'Colored wheel finish'},
+ {name:'Carbon Pro Helmet',type:'gear',price:1500,desc:'Lightweight race helmet'},
+ {name:'Iridium Goggles',type:'gear',price:650,desc:'Tinted lens'},
+ {name:'Factory Jersey & Pants',type:'gear',price:1100,desc:'Pro race kit'},
+ {name:'MX Boots',type:'gear',price:850,desc:'Supportive riding boots'}
+];
+let shopFilter='bike';
+function renderTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const root=$('tabContent');
+ if(tab==='ride'){root.innerHTML=`<h2>Choose your track</h2><div class="grid"><div class="item"><strong>Outdoor National MX</strong><p>Outdoor dirt circuit, berms, tabletops, whoops and rolling hills.</p><button data-track="Outdoor National MX">SELECT TRACK</button></div><div class="item"><strong>Indoor Supercross Arena</strong><p>Stadium lights, tight turns and rhythm-section jumps.</p><button data-track="Indoor Supercross Arena">SELECT TRACK</button></div></div><p class="muted">Complete laps and clean jumps to earn cash. Best laps are saved to your profile.</p>`;root.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>{save.track=b.dataset.track;localSave();root.querySelectorAll('[data-track]').forEach(x=>x.classList.toggle('active',x===b))});}
+ if(tab==='garage'){root.innerHTML=`<h2>Garage</h2><div class="item"><strong>${save.equippedBike}</strong><p>Equipped motorcycle · ${save.equippedGear}</p><p class="muted">Owned bikes: ${save.bikes.join(', ')}</p><p class="muted">Owned parts: ${save.owned.join(', ')}</p></div><p>Suspension and exhaust upgrades affect handling and power in the ride.</p>`}
+ if(tab==='shop'){root.innerHTML=`<h2>Pro Shop</h2><div class="tabs"><button data-filter="bike">MOTORCYCLES</button><button data-filter="part">PARTS</button><button data-filter="gear">RIDER GEAR</button></div><div class="grid" id="shopItems"></div>`;root.querySelectorAll('[data-filter]').forEach(b=>{b.onclick=()=>{shopFilter=b.dataset.filter;drawShop()}});drawShop()}
+ if(tab==='rider'){root.innerHTML=`<h2>Rider profile</h2><label>Rider name</label><input id="riderName" value="${escapeHtml(save.riderName)}"><label>Race number</label><input id="riderNumber" type="number" min="0" max="999" value="${save.number}"><button id="saveRider" class="primary">SAVE RIDER</button><p class="muted">Your rider is represented in the live 3D simulation.</p>`;$('saveRider').onclick=()=>{save.riderName=$('riderName').value.slice(0,24)||'Rider';save.number=Math.max(0,Math.min(999,Number($('riderNumber').value)||99));cloudSave()}}
+ if(tab==='settings'){root.innerHTML=`<h2>Settings & account</h2><p>Account: ${currentUser?.email||'Guest / local profile'}</p><p>Cloud: ${db&&currentUser&&!currentUser.isAnonymous?'Firebase configured':'Local device save'}</p><label><input id="autoShift" type="checkbox" style="width:auto" ${save.settings.autoShift?'checked':''}> Auto-shift</label><br><label><input id="firstPerson" type="checkbox" style="width:auto" ${save.settings.firstPerson?'checked':''}> Start in helmet cam</label><p class="muted">Guest progress is stored in this browser. To preserve progress across uninstall/reinstall, use a Firebase account and verify the Cloud Saved badge.</p><button id="saveSettings">SAVE SETTINGS</button>`;$('saveSettings').onclick=()=>{save.settings.autoShift=$('autoShift').checked;save.settings.firstPerson=$('firstPerson').checked;cloudSave()}}
+}
+function drawShop(){const box=$('shopItems');if(!box)return;box.innerHTML='';catalog.filter(x=>x.type===shopFilter).forEach(it=>{const owned=it.type==='bike'?save.bikes.includes(it.name):save.owned.includes(it.name);const el=document.createElement('div');el.className='item';el.innerHTML=`<strong>${it.name}</strong><p>${it.desc}</p><div class="price">${it.price?'$'+it.price:'FREE'}</div><p class="muted">${owned?'OWNED':'Available to purchase'}</p><button ${owned?'disabled':''}>${owned?'OWNED':'BUY'}</button>`;el.querySelector('button').onclick=()=>{if(save.cash<it.price){alert('Not enough cash yet. Ride to earn more.');return}save.cash-=it.price;if(it.type==='bike')save.bikes.push(it.name);else save.owned.push(it.name);cloudSave();drawShop()};box.append(el)})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
+$('startRide').onclick=()=>startGame();$('logout').onclick=async()=>{if(auth&&currentUser)await signOut(auth);currentUser=null;showLogin()};
+
+let scene,camera,renderer,bike,rider,frontWheel,rearWheel,clock=new THREE.Clock(),running=false;
+let speed=0,steer=0,lean=0,gear=1,lap=1,lapTime=0,best=Infinity,camMode=0,controls={gas:0,brake:0,clutch:0,gearUp:0,gearDown:0},stick={x:0,y:0};
+const mat=(color,metal=0,rough=.55)=>new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});
+const black=mat('#151a20',.35),rubber=mat('#17191b'),metal=mat('#aab4bd',.8,.28),white=mat('#e7e9e6'),accent=mat('#d9ff35'),red=mat('#db392b');
+function mesh(geo,m,parent,x=0,y=0,z=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);parent.add(o);return o}
+function tube(points,r,m,parent){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,32,r,8,false),m,parent)}
+function wheel(parent,z){const g=new THREE.Group();g.position.set(0,.48,z);parent.add(g);mesh(new THREE.TorusGeometry(.43,.105,12,40),rubber,g);mesh(new THREE.CylinderGeometry(.25,.25,.12,32),metal,g,0,0,0).rotation.x=Math.PI/2;for(let i=0;i<18;i++){let a=i*Math.PI/9;const spoke=mesh(new THREE.CylinderGeometry(.008,.008,.72,6),metal,g,Math.cos(a)*.18,Math.sin(a)*.18,0);spoke.rotation.z=-a}mesh(new THREE.TorusGeometry(.19,.018,8,32),metal,g);for(let i=0;i<24;i++){let a=i*Math.PI/12;mesh(new THREE.SphereGeometry(.035,6,6),black,g,Math.cos(a)*.43,Math.sin(a)*.43,0)}return g}
+function createBike(){bike=new THREE.Group();scene.add(bike);frontWheel=wheel(bike,-1.05);rearWheel=wheel(bike,1.0);
+ tube([[0,.85,.85],[0,1.1,.25],[0,.9,-.55]],.045,metal,bike);tube([[0,.9,.85],[0,1.25,-.15],[0,.9,-.55]],.04,metal,bike);
+ tube([[0,.95,.8],[0,1.4,.2],[0,1.2,-.55]],.035,red,bike);tube([[0,.95,.8],[0,1.15,-.55],[0,.55,-.98]],.035,metal,bike);
+ mesh(new THREE.SphereGeometry(.25,24,16),red,bike,0,1.32,.05).scale.set(.75,.7,1.45);
+ mesh(new THREE.CapsuleGeometry(.16,.45,6,12),white,bike,0,1.38,-.43).rotation.x=-.3;
+ const shroud=mesh(new THREE.ConeGeometry(.28,.58,5),accent,bike,0,1.28,-.05);shroud.rotation.x=Math.PI/2;shroud.scale.set(.8,.65,1);
+ const plate=mesh(new THREE.CylinderGeometry(.22,.25,.07,5),white,bike,0,1.55,-.83);plate.rotation.x=Math.PI/2;
+ tube([[0,1.45,-.82],[0,1.7,-1.02],[0,1.68,-1.12]],.045,metal,bike);
+ tube([[0,1.55,-.82],[0,1.72,-.95],[.35,1.68,-1.05]],.035,black,bike);tube([[0,1.55,-.82],[0,1.72,-.95],[-.35,1.68,-1.05]],.035,black,bike);
+ tube([[.18,1.1,.5],[.27,1.0,.1],[.2,.72,-.5]],.055,metal,bike);tube([[-.18,1.1,.5],[-.27,1.0,.1],[-.2,.72,-.5]],.055,metal,bike);
+ tube([[.13,.9,.7],[.22,.72,.35],[.18,.52,-.45]],.04,metal,bike);
+ tube([[.2,.95,.4],[.35,1.15,.25],[.24,1.32,-.2],[.18,1.05,-.5]],.055,metal,bike);
+ tube([[.18,1.05,.2],[.27,1.1,-.1],[.3,1.1,-.5]],.07,metal,bike);
+ tube([[.15,1.25,.4],[.25,1.45,.25],[.23,1.5,-.25],[.16,1.4,-.55]],.06,metal,bike);
+ // seat, fenders and exhaust are curved tubes/smooth forms
+ tube([[0,1.48,.65],[0,1.55,.95],[0,1.48,1.25]],.12,black,bike);
+ tube([[0,1.2,-.95],[0,1.42,-1.35],[0,1.25,-1.65]],.075,white,bike);
+ tube([[0,1.22,.9],[0,1.5,1.28],[0,1.42,1.55]],.07,white,bike);
+ tube([[.18,1.05,.55],[.32,.95,.25],[.3,.85,-.1],[.25,1.0,-.55]],.035,metal,bike);
+ tube([[.23,.8,.55],[.36,.68,.2],[.3,.5,-.1]],.07,metal,bike);
+ tube([[.23,.78,.55],[.42,.82,.7],[.48,1.03,.85],[.46,1.12,1.05]],.055,metal,bike);
+ rider=new THREE.Group();bike.add(rider);
+ // rider torso, limbs and helmet; smooth capsules and spheres, not box primitives
+ mesh(new THREE.CapsuleGeometry(.19,.48,8,16),mat('#343d46'),rider,0,1.82,.42).rotation.x=-.5;
+ mesh(new THREE.SphereGeometry(.2,24,16),black,rider,0,2.22,.16);
+ mesh(new THREE.SphereGeometry(.17,24,16),mat('#b9c2c8',.2),rider,0,2.28,.02);
+ mesh(new THREE.TorusGeometry(.16,.045,8,24),accent,rider,0,2.28,-.02);
+ // bent arms to grips, legs to pegs
+ for(const s of [-1,1]){tube([[s*.15,1.98,.3],[s*.29,1.78,-.05],[s*.31,1.65,-.72],[s*.3,1.68,-.98]],.09,mat('#3d4851'),rider);tube([[s*.14,1.68,.45],[s*.3,1.4,.6],[s*.32,1.08,.25],[s*.26,.95,.42]],.12,mat('#303943'),rider);mesh(new THREE.SphereGeometry(.11,12,10),black,rider,s*.3,1.68,-.98);mesh(new THREE.SphereGeometry(.12,12,10),black,rider,s*.26,.95,.42)}
+}
+function createTrack(){const ground=mesh(new THREE.PlaneGeometry(180,180),mat('#5b4935'),scene);ground.rotation.x=-Math.PI/2;ground.position.y=-.05;
+ const track=mesh(new THREE.RingGeometry(9,15,80),mat('#92724d'),scene);track.rotation.x=-Math.PI/2;track.position.y=.01;
+ // circuit boundary markers and berms
+ for(let i=0;i<36;i++){let a=i*Math.PI*2/36,x=Math.cos(a)*12,z=Math.sin(a)*12;mesh(new THREE.CylinderGeometry(.08,.12,.25,8),i%3?white:accent,scene,x,.12,z)}
+ for(let i=0;i<9;i++){let x=(i-4)*5,z=-18-(i%3)*3;const jump=mesh(new THREE.ConeGeometry(2.3,1.2,4),mat('#876647'),scene,x,.5,z);jump.rotation.x=Math.PI}
+ for(let i=0;i<24;i++){let x=Math.sin(i*4.3)*32,z=Math.cos(i*2.1)*34;const trunk=mesh(new THREE.CylinderGeometry(.15,.23,2.3,8),mat('#4c3828'),scene,x,1.1,z);const crown=mesh(new THREE.SphereGeometry(1.2,10,8),mat('#294b2c'),scene,x,2.7,z);crown.scale.y=1.3}
+}
+function init3D(){if(renderer)return;scene=new THREE.Scene();scene.background=new THREE.Color('#91b4c7');scene.fog=new THREE.Fog('#91b4c7',35,110);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x57432d,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-20,35,15);scene.add(sun);createTrack();createBike();window.addEventListener('resize',resize);animate()}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function startGame(){init3D();$('menu').classList.add('hidden');$('hud').style.display='block';running=true;speed=0;lapTime=0;lap=1;gear=1;bike.position.set(0,0,0);bike.rotation.set(0,0,0);if(save.settings.firstPerson)camMode=1;updateCameraButton()}
+function updateCameraButton(){$('camera').textContent=camMode?'HELMET CAM':'CHASE CAM'}
+function resetBike(){bike.position.set(0,0,0);bike.rotation.set(0,0,0);speed=0}
+$('reset').onclick=resetBike;$('pause').onclick=()=>{running=false;$('hud').style.display='none';$('menu').classList.remove('hidden');renderTab('ride')};$('camera').onclick=()=>{camMode=1-camMode;updateCameraButton()};
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(running)updateRide(dt);renderer.render(scene,camera)}
+function updateRide(dt){const throttle=controls.gas,brake=controls.brake;const bikeName=save.equippedBike;const max=bikeName.includes('450')?29:bikeName.includes('250')?25:19;const power=save.owned.includes('Titanium Exhaust')?1.2:1;
+ speed+=throttle*dt*9*power;speed-=brake*dt*15;speed-=dt*(.45+speed*.025);speed=THREE.MathUtils.clamp(speed,0,max);
+ const steerInput=THREE.MathUtils.clamp(stick.x,-1,1);steer=THREE.MathUtils.lerp(steer,steerInput,.12);bike.rotation.y-=steer*dt*(.25+speed*.035);lean=THREE.MathUtils.lerp(lean,-steer*.38,.12);bike.rotation.z=lean;
+ const forward=new THREE.Vector3(Math.sin(bike.rotation.y),0,-Math.cos(bike.rotation.y));bike.position.addScaledVector(forward,speed*dt*.22);
+ const jumpHeight=Math.max(0,Math.sin((bike.position.x*.22+bike.position.z*.18))*Math.min(speed/18,1)*.48);bike.position.y=jumpHeight;
+ frontWheel.rotation.x-=speed*dt*.08;rearWheel.rotation.x-=speed*dt*.08;
+ if(save.settings.autoShift)gear=Math.max(1,Math.min(5,1+Math.floor(speed/5.5)));
+ if(controls.gearUp){gear=Math.min(5,gear+1);controls.gearUp=0}if(controls.gearDown){gear=Math.max(1,gear-1);controls.gearDown=0}
+ lapTime+=dt;const t=Math.floor(lapTime*10)/10;$('raceInfo').textContent=`LAP ${lap} · ${t.toFixed(1)}s · ${Math.round(speed*4)} km/h · GEAR ${gear}`;
+ if(camMode===0){const offset=new THREE.Vector3(0,3.1,6.8).applyAxisAngle(new THREE.Vector3(0,1,0),bike.rotation.y);camera.position.lerp(bike.position.clone().add(offset),.09);camera.lookAt(bike.position.x,bike.position.y+1,bike.position.z)}
+ else{camera.position.copy(bike.localToWorld(new THREE.Vector3(0,2.45,-.4)));camera.lookAt(bike.localToWorld(new THREE.Vector3(0,1.8,-8)))}
+ // Complete a lap by returning near the start after travelling around the course.
+ const d=Math.hypot(bike.position.x,bike.position.z);if(lapTime>35&&d<4&&speed>2){finishLap()}
+}
+function finishLap(){const time=lapTime;lapTime=0;lap++;save.cash+=150+Math.round(speed*3);const key=save.track;save.bestLaps[key]=Math.min(save.bestLaps[key]||Infinity,time);cloudSave();$('raceInfo').textContent=`LAP COMPLETE · +$${150} · BEST ${save.bestLaps[key].toFixed(1)}s`}
+function setControl(name,val){controls[name]=val}
+document.querySelectorAll('[data-control]').forEach(b=>{const n=b.dataset.control;const down=e=>{e.preventDefault();setControl(n,1)};const up=e=>{e.preventDefault();setControl(n,0)};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+const stickEl=$('stick'),knob=$('knob');let stickPointer=null;
+stickEl.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);moveStick(e)});
+stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+function moveStick(e){const r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),lim=r.width*.34;stick.x=THREE.MathUtils.clamp(dx/lim,-1,1);stick.y=THREE.MathUtils.clamp(dy/lim,-1,1);knob.style.transform=`translate(${stick.x*lim}px,${stick.y*lim}px)`}
+function releaseStick(){stickPointer=null;stick.x=0;stick.y=0;knob.style.transform='translate(0,0)'}stickEl.addEventListener('pointerup',releaseStick);stickEl.addEventListener('pointercancel',releaseStick);
+window.addEventListener('keydown',e=>{if(e.repeat)return;const m={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyE:'gearUp',KeyQ:'gearDown',Space:'clutch'};if(m[e.code]){if(m[e.code]==='left')stick.x=-1;else if(m[e.code]==='right')stick.x=1;else setControl(m[e.code],1)}});
+window.addEventListener('keyup',e=>{const m={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyE:'gearUp',KeyQ:'gearDown',Space:'clutch'};if(m[e.code]){if(m[e.code]==='left'||m[e.code]==='right')stick.x=0;else setControl(m[e.code],0)}});
+// Web Audio synthesized engine note, activated on first user interaction.
+let audioCtx,osc,gain;function startEngineAudio(){try{audioCtx??=new AudioContext();if(!osc){osc=audioCtx.createOscillator();gain=audioCtx.createGain();osc.type='sawtooth';gain.gain.value=.012;osc.connect(gain).connect(audioCtx.destination);osc.start()}osc.frequency.setTargetAtTime(65+speed*5,audioCtx.currentTime,.08)}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(running)startEngineAudio()});setInterval(()=>{if(osc&&audioCtx)osc.frequency.setTargetAtTime(65+speed*5,audioCtx.currentTime,.1)},100);
+renderCash();
+</script>
+</body></html>
